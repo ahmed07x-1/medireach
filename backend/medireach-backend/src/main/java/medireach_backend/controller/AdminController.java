@@ -109,6 +109,79 @@ public class AdminController {
     }
 
     // =====================================================
+    // ADMIN PROFILE
+    // =====================================================
+
+    @GetMapping("/profile")
+    public ResponseEntity<?> getProfile(
+            Authentication authentication) {
+
+        try {
+
+            requireAdmin(authentication);
+
+            User admin =
+                    userRepository.findByEmail(
+                            authentication.getName()
+                    );
+
+            return ResponseEntity.ok(toProfile(admin));
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/profile")
+    public ResponseEntity<?> updateProfile(
+            @RequestBody java.util.Map<String, String> request,
+            Authentication authentication) {
+
+        try {
+
+            requireAdmin(authentication);
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(java.util.Map.of("message", e.getMessage()));
+        }
+
+        String name = request.get("name");
+
+        if (name == null || name.isBlank() || name.trim().length() > 100) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(java.util.Map.of(
+                            "message",
+                            "Name is required (maximum 100 characters)"
+                    ));
+        }
+
+        User admin =
+                userRepository.findByEmail(
+                        authentication.getName()
+                );
+
+        admin.setName(name.trim());
+
+        return ResponseEntity.ok(toProfile(userRepository.save(admin)));
+    }
+
+    private java.util.Map<String, String> toProfile(User admin) {
+
+        return java.util.Map.of(
+                "name", admin.getName(),
+                "email", admin.getEmail()
+        );
+    }
+
+    // =====================================================
     // GET ALL USERS
     // =====================================================
 

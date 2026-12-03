@@ -1,9 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   User,
   Mail,
   ShieldCheck,
-  MapPin,
   Edit3,
   Save,
   LogOut,
@@ -14,21 +13,80 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
+import { API_BASE_URL } from "../../config/api";
+import { getCurrentUser } from "../../utils/currentUser";
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
 
   const [editing, setEditing] = useState(false);
 
-  const [name, setName] = useState("Sara Khan");
-  const [email, setEmail] = useState("admin@medireach.com");
-  const [phone, setPhone] = useState("+91 98765 43210");
-  const [location, setLocation] = useState(
-    "Pune, Maharashtra"
-  );
+  const currentUser = getCurrentUser("Admin");
 
-  const handleSave = () => {
-    setEditing(false);
+  const [name, setName] = useState(currentUser.name);
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [stats, setStats] = useState<{
+    totalUsers: number;
+    activeNgos: number;
+    totalDonations: number;
+  } | null>(null);
+
+  const request = async (path: string, options: RequestInit = {}) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+      },
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || "Request failed. Try logging in again."
+      );
+    }
+
+    return result;
+  };
+
+  useEffect(() => {
+    request("/api/admin/profile")
+      .then((profile) => {
+        setName(profile.name);
+        setEmail(profile.email);
+      })
+      .catch((error) => setMessage(error.message));
+
+    request("/api/admin/dashboard")
+      .then(setStats)
+      .catch((error) => setMessage(error.message));
+  }, []);
+
+  const handleSave = async () => {
+    try {
+      const profile = await request("/api/admin/profile", {
+        method: "PUT",
+        body: JSON.stringify({ name }),
+      });
+
+      // Keep the sidebar name in step with the database.
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      localStorage.setItem(
+        "user",
+        JSON.stringify({ ...user, name: profile.name })
+      );
+
+      setName(profile.name);
+      setEditing(false);
+      setMessage("Profile saved.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not save profile."
+      );
+    }
   };
 
   const handleLogout = () => {
@@ -78,7 +136,7 @@ const Profile: React.FC = () => {
         <div className="profile-hero">
 
           <div className="large-avatar">
-            SK
+            {currentUser.initials}
           </div>
 
           <div className="profile-identity">
@@ -99,9 +157,14 @@ const Profile: React.FC = () => {
 
           <button
             className="edit-button"
-            onClick={() =>
-              setEditing(!editing)
-            }
+            onClick={() => {
+              if (editing) {
+                handleSave();
+              } else {
+                setMessage("");
+                setEditing(true);
+              }
+            }}
           >
             {editing ? (
               <>
@@ -117,6 +180,8 @@ const Profile: React.FC = () => {
           </button>
 
         </div>
+
+        {message && <p role="status" className="subtitle">{message}</p>}
 
         {/* ACCOUNT INFORMATION */}
         <div className="content-grid">
@@ -164,50 +229,7 @@ const Profile: React.FC = () => {
 
                   <input
                     value={email}
-                    disabled={!editing}
-                    onChange={(event) =>
-                      setEmail(event.target.value)
-                    }
-                  />
-                </div>
-
-              </div>
-
-              <div className="field">
-
-                <label>Phone Number</label>
-
-                <div className="input-wrapper">
-
-                  <span className="phone-icon">
-                    #
-                  </span>
-
-                  <input
-                    value={phone}
-                    disabled={!editing}
-                    onChange={(event) =>
-                      setPhone(event.target.value)
-                    }
-                  />
-
-                </div>
-
-              </div>
-
-              <div className="field">
-
-                <label>Location</label>
-
-                <div className="input-wrapper">
-                  <MapPin size={14} />
-
-                  <input
-                    value={location}
-                    disabled={!editing}
-                    onChange={(event) =>
-                      setLocation(event.target.value)
-                    }
+                    disabled
                   />
                 </div>
 
@@ -260,11 +282,6 @@ const Profile: React.FC = () => {
               </div>
 
               <div className="info-row">
-                <span>Member Since</span>
-                <strong>January 2026</strong>
-              </div>
-
-              <div className="info-row">
                 <span>Authentication</span>
                 <strong>JWT Protected</strong>
               </div>
@@ -299,7 +316,7 @@ const Profile: React.FC = () => {
               </div>
 
               <div>
-                <strong>1,284</strong>
+                <strong>{stats ? stats.totalUsers : "-"}</strong>
                 <span>Total Users</span>
               </div>
 
@@ -312,7 +329,7 @@ const Profile: React.FC = () => {
               </div>
 
               <div>
-                <strong>96</strong>
+                <strong>{stats ? stats.activeNgos : "-"}</strong>
                 <span>Active NGOs</span>
               </div>
 
@@ -325,7 +342,7 @@ const Profile: React.FC = () => {
               </div>
 
               <div>
-                <strong>3,910</strong>
+                <strong>{stats ? stats.totalDonations : "-"}</strong>
                 <span>Total Donations</span>
               </div>
 
@@ -739,6 +756,11 @@ const Profile: React.FC = () => {
           font-weight: 700;
           cursor: pointer;
           flex-shrink: 0;
+        }
+
+        /* The sidebar's .logout-button style is full width. */
+        .logout-section .logout-button {
+          width: auto;
         }
 
         .logout-button:hover {

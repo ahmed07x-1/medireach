@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { getCurrentUser } from "../utils/currentUser";
 import { useState } from "react";
 
 interface NgoLayoutProps {
@@ -18,6 +19,7 @@ interface NgoLayoutProps {
 
 const NgoLayout: React.FC<NgoLayoutProps> = ({ children }) => {
   const navigate = useNavigate();
+  const currentUser = getCurrentUser("NGO / Clinic");
   const location = useLocation();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -144,11 +146,11 @@ const NgoLayout: React.FC<NgoLayoutProps> = ({ children }) => {
           <div className="ngo-user">
 
             <div className="user-avatar">
-              HC
+              {currentUser.initials}
             </div>
 
             <div className="user-info">
-              <strong>Hopewell Clinic</strong>
+              <strong>{currentUser.name}</strong>
               <span>NGO / Clinic</span>
             </div>
 
