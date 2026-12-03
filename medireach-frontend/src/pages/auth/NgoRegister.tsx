@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import AuthLayout from "../../components/auth/AuthLayout";
 
 interface NgoForm {
@@ -22,6 +23,8 @@ function NgoRegister() {
 
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -317,18 +320,29 @@ function NgoRegister() {
                   Password
                 </label>
 
-                <input
-                  type="password"
-                  {...register("password", {
-                    required:
-                      "Password is required",
-                    minLength: {
-                      value: 6,
-                      message:
-                        "Minimum 6 characters",
-                    },
-                  })}
-                />
+                <div className="password-field">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    {...register("password", {
+                      required:
+                        "Password is required",
+                      minLength: {
+                        value: 6,
+                        message:
+                          "Minimum 6 characters",
+                      },
+                    })}
+                  />
+
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
 
                 {errors.password && (
                   <span className="error">
@@ -344,20 +358,31 @@ function NgoRegister() {
                   Confirm Password
                 </label>
 
-                <input
-                  type="password"
-                  {...register(
-                    "confirmPassword",
-                    {
-                      required:
-                        "Please confirm password",
+                <div className="password-field">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    {...register(
+                      "confirmPassword",
+                      {
+                        required:
+                          "Please confirm password",
 
-                      validate: (value) =>
-                        value === password ||
-                        "Passwords do not match",
-                    }
-                  )}
-                />
+                        validate: (value) =>
+                          value === password ||
+                          "Passwords do not match",
+                      }
+                    )}
+                  />
+
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  >
+                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
 
                 {errors.confirmPassword && (
                   <span className="error">
@@ -808,6 +833,29 @@ function NgoRegister() {
         .ngo-card input:focus,
         .ngo-card select:focus {
           border-color: #a51f48;
+        }
+
+        .password-field {
+          position: relative;
+          margin-bottom: 10px;
+        }
+
+        .ngo-card .password-field input {
+          margin-bottom: 0;
+          padding-right: 44px;
+        }
+
+        .ngo-card .password-toggle {
+          position: absolute;
+          top: 50%;
+          right: 10px;
+          transform: translateY(-50%);
+          display: flex;
+          padding: 4px;
+          border: none;
+          background: transparent;
+          color: #7c203d;
+          cursor: pointer;
         }
 
         .two-columns {

@@ -52,6 +52,48 @@ const UserManagement: React.FC = () => {
   const [updatingId, setUpdatingId] =
     useState<number | null>(null);
 
+  // Which user's status popover is open, and where to draw it
+  const [menu, setMenu] = useState<{
+    id: number;
+    top: number;
+    right: number;
+  } | null>(null);
+
+  const menuUser = users.find((user) => user.id === menu?.id);
+
+  useEffect(() => {
+    if (!menu) return;
+
+    const close = () => setMenu(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [menu]);
+
+  const openMenu = (
+    id: number,
+    button: HTMLButtonElement
+  ) => {
+    const box = button.getBoundingClientRect();
+    const fitsBelow = box.bottom + 110 < window.innerHeight;
+
+    setMenu({
+      id,
+      top: fitsBelow ? box.bottom + 6 : box.top - 104,
+      right: window.innerWidth - box.right,
+    });
+  };
+
   // =====================================================
   // LOAD ALL USERS FROM DATABASE
   // =====================================================
@@ -150,15 +192,14 @@ const UserManagement: React.FC = () => {
   // UPDATE ACCOUNT STATUS
   // =====================================================
 
-  const toggleStatus = async (
-    user: AdminUser
+  const changeStatus = async (
+    user: AdminUser,
+    newStatus: AdminUserStatus
   ) => {
 
-    const newStatus:
-      AdminUserStatus =
-        user.status === "ACTIVE"
-          ? "INACTIVE"
-          : "ACTIVE";
+    setMenu(null);
+
+    if (user.status === newStatus) return;
 
     try {
 
@@ -199,6 +240,42 @@ const UserManagement: React.FC = () => {
       setUpdatingId(null);
     }
   };
+
+  // =====================================================
+  // ACTIVE / DEACTIVATE SWITCH
+  // =====================================================
+
+  const renderStatusSwitch = (user: AdminUser) => (
+    <>
+      <div className="status-switch">
+        <button
+          type="button"
+          className={user.status === "ACTIVE" ? "on-active" : ""}
+          aria-pressed={user.status === "ACTIVE"}
+          disabled={updatingId === user.id}
+          onClick={() => changeStatus(user, "ACTIVE")}
+        >
+          Active
+        </button>
+
+        <button
+          type="button"
+          className={user.status === "INACTIVE" ? "on-inactive" : ""}
+          aria-pressed={user.status === "INACTIVE"}
+          disabled={updatingId === user.id || user.role === "ADMIN"}
+          onClick={() => changeStatus(user, "INACTIVE")}
+        >
+          Deactivate
+        </button>
+      </div>
+
+      {user.role === "ADMIN" && (
+        <p className="status-note">
+          Admin accounts cannot be deactivated.
+        </p>
+      )}
+    </>
+  );
 
   // =====================================================
   // ROLE LABEL
@@ -592,14 +669,16 @@ const UserManagement: React.FC = () => {
                           <div className="manage-cell">
 
                             <button
+                              type="button"
                               className="manage-button"
-                              onClick={() =>
-                                toggleStatus(user)
+                              onClick={(event) =>
+                                openMenu(user.id, event.currentTarget)
                               }
                               disabled={
                                 updatingId === user.id
                               }
                               title="Change account status"
+                              aria-label={`Change status of ${user.name}`}
                             >
                               <MoreVertical
                                 size={15}
@@ -744,23 +823,9 @@ const UserManagement: React.FC = () => {
 
                   </div>
 
-                  <button
-                    className="mobile-manage"
-                    onClick={() =>
-                      toggleStatus(user)
-                    }
-                    disabled={
-                      updatingId === user.id
-                    }
-                  >
-
-                    {updatingId === user.id
-                      ? "Updating..."
-                      : user.status === "ACTIVE"
-                        ? "Deactivate Account"
-                        : "Activate Account"}
-
-                  </button>
+                  <div className="mobile-manage">
+                    {renderStatusSwitch(user)}
+                  </div>
 
                 </div>
               );
@@ -771,6 +836,24 @@ const UserManagement: React.FC = () => {
         </div>
 
       </div>
+
+      {menu && menuUser && (
+        <>
+          <div
+            className="status-backdrop"
+            onClick={() => setMenu(null)}
+          />
+
+          <div
+            className="status-popover"
+            style={{ top: menu.top, right: menu.right }}
+            role="dialog"
+            aria-label={`Account status of ${menuUser.name}`}
+          >
+            {renderStatusSwitch(menuUser)}
+          </div>
+        </>
+      )}
 
       <style>{`
 
@@ -1078,6 +1161,66 @@ const UserManagement: React.FC = () => {
           background: #fff5f7;
         }
 
+        .status-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+        }
+
+        .status-popover {
+          position: fixed;
+          z-index: 1001;
+          width: 230px;
+          box-sizing: border-box;
+          padding: 6px;
+          background: white;
+          border: 1px solid #eadfe2;
+          border-radius: 12px;
+          box-shadow: 0 12px 32px rgba(80, 40, 55, 0.18);
+        }
+
+        .status-switch {
+          display: flex;
+          padding: 3px;
+          background: #f3edef;
+          border-radius: 10px;
+        }
+
+        .status-switch button {
+          flex: 1;
+          padding: 8px;
+          border: none;
+          border-radius: 8px;
+          background: transparent;
+          color: #806d75;
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .status-switch button.on-active {
+          background: #29966a;
+          color: white;
+        }
+
+        .status-switch button.on-inactive {
+          background: #b33b3b;
+          color: white;
+        }
+
+        .status-switch button:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+
+        .status-note {
+          margin: 6px 4px 2px;
+          color: #9b888f;
+          font-size: 11px;
+          line-height: 1.4;
+        }
+
         .empty-state {
           padding: 50px 20px;
           display: flex;
@@ -1161,17 +1304,7 @@ const UserManagement: React.FC = () => {
           }
 
           .mobile-manage {
-            width: 100%;
             margin-top: 12px;
-            border: 1px solid #eadfe2;
-            background: white;
-            color: #a92d52;
-            border-radius: 7px;
-            padding: 8px;
-            font-family: inherit;
-            font-size: 8px;
-            font-weight: 700;
-            cursor: pointer;
           }
 
         }

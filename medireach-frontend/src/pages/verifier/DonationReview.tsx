@@ -1021,7 +1021,7 @@ const DonationReview: React.FC = () => {
 
                 <div>
                   <span>
-                    Expiry detected
+                    Expiry date
                   </span>
 
                   <strong>
