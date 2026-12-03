@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { getCurrentUser } from "../utils/currentUser";
 
 interface VerifierLayoutProps {
   children: React.ReactNode;
@@ -19,6 +20,7 @@ const VerifierLayout: React.FC<VerifierLayoutProps> = ({
   children,
 }) => {
   const navigate = useNavigate();
+  const currentUser = getCurrentUser("Verifier");
   const location = useLocation();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -151,11 +153,11 @@ const VerifierLayout: React.FC<VerifierLayoutProps> = ({
           <div className="verifier-user">
 
             <div className="user-avatar">
-              AM
+              {currentUser.initials}
             </div>
 
             <div className="user-info">
-              <strong>Arjun Mehta</strong>
+              <strong>{currentUser.name}</strong>
               <span>Verifier</span>
             </div>
 

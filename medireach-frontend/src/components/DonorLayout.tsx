@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { getCurrentUser } from "../utils/currentUser";
 
 interface DonorLayoutProps {
   children: React.ReactNode;
@@ -17,6 +18,7 @@ interface DonorLayoutProps {
 
 function DonorLayout({ children }: DonorLayoutProps) {
   const navigate = useNavigate();
+  const currentUser = getCurrentUser("Donor");
   const location = useLocation();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -253,14 +255,12 @@ function DonorLayout({ children }: DonorLayoutProps) {
           <div className="user-card">
 
             <div className="user-avatar">
-              E
+              {currentUser.initials}
             </div>
 
             <div className="user-info">
 
-              <strong>
-                Elisha Joe 
-              </strong>
+              <strong>{currentUser.name}</strong>
 
               <span>
                 Donor

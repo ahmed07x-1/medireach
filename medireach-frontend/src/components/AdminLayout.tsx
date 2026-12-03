@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { getCurrentUser } from "../utils/currentUser";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -20,6 +21,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
   children,
 }) => {
   const navigate = useNavigate();
+  const currentUser = getCurrentUser("Admin");
   const location = useLocation();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -160,11 +162,11 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
           <div className="admin-user">
 
             <div className="user-avatar">
-              SK
+              {currentUser.initials}
             </div>
 
             <div className="user-info">
-              <strong>Aryan Roy</strong>
+              <strong>{currentUser.name}</strong>
               <span>Admin</span>
             </div>
 
