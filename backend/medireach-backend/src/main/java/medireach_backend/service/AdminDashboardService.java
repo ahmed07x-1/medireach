@@ -129,9 +129,15 @@ public class AdminDashboardService {
             );
         }
 
-        // Do not allow the admin to deactivate
-        // the currently logged-in admin through
-        // this endpoint unless you explicitly want that.
+        // Deactivating an admin can lock everyone out of the admin pages
+        if ("ADMIN".equals(user.getRole())
+                && "INACTIVE".equals(status)) {
+
+            throw new RuntimeException(
+                    "Admin accounts cannot be deactivated"
+            );
+        }
+
         user.setStatus(status);
 
         User updatedUser =

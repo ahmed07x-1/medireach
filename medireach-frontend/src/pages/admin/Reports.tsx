@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   BarChart3,
@@ -11,93 +11,110 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
+import { API_BASE_URL, getTokenHeaders } from "../../config/api";
 
-interface WeeklyData {
-  week: string;
-  donations: number;
+interface Report {
+  submitted: number;
+  previousSubmitted: number;
   matched: number;
+  rejected: number;
+  averageHoursToDistribution: number | null;
+  timeline: { label: string; donations: number; matched: number }[];
+  categories: { name: string; count: number }[];
 }
 
-interface CategoryData {
-  name: string;
-  percentage: number;
-}
+const percent = (part: number, total: number) =>
+  total ? Math.round((part / total) * 1000) / 10 : 0;
+
+const formatDuration = (hours: number | null | undefined) => {
+  if (hours === null || hours === undefined) return "-";
+  if (hours < 1) return "Under 1 hour";
+  if (hours < 24) return `${hours.toFixed(1)} hours`;
+  return `${(hours / 24).toFixed(1)} days`;
+};
 
 const Reports: React.FC = () => {
   const navigate = useNavigate();
 
-  const [period, setPeriod] = useState("Last 30 days");
+  const [days, setDays] = useState(30);
+  const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState("");
 
-  const weeklyData: WeeklyData[] = [
-    {
-      week: "Week 1",
-      donations: 132,
-      matched: 118,
-    },
-    {
-      week: "Week 2",
-      donations: 148,
-      matched: 134,
-    },
-    {
-      week: "Week 3",
-      donations: 156,
-      matched: 141,
-    },
-    {
-      week: "Week 4",
-      donations: 176,
-      matched: 155,
-    },
-  ];
+  useEffect(() => {
+    // Ignore a slow reply for a period that is no longer selected
+    let ignore = false;
 
-  const categories: CategoryData[] = [
-    {
-      name: "Pain Relief",
-      percentage: 28,
-    },
-    {
-      name: "Cold & Flu",
-      percentage: 22,
-    },
-    {
-      name: "Antibiotics",
-      percentage: 18,
-    },
-    {
-      name: "Diabetes Care",
-      percentage: 14,
-    },
-    {
-      name: "Other",
-      percentage: 18,
-    },
-  ];
+    const loadReport = async () => {
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/api/admin/reports?days=${days}`,
+          { headers: getTokenHeaders() as HeadersInit }
+        );
 
-  const totalDonations = useMemo(
-    () =>
-      weeklyData.reduce(
-        (total, item) => total + item.donations,
-        0
-      ),
-    [weeklyData]
-  );
+        if (!response.ok) throw new Error("Request failed");
+
+        const data = await response.json();
+        if (!ignore) setReport(data);
+      } catch {
+        if (!ignore) {
+          setError("Unable to load the report. Please login again.");
+        }
+      }
+    };
+
+    setReport(null);
+    setError("");
+    loadReport();
+
+    return () => {
+      ignore = true;
+    };
+  }, [days]);
+
+  const submitted = report?.submitted ?? 0;
+  const timeline = report?.timeline ?? [];
+  const maxValue = Math.max(1, ...timeline.map((item) => item.donations));
+  const categories = (report?.categories ?? []).map((category) => ({
+    ...category,
+    percentage: percent(category.count, submitted),
+  }));
+
+  const change =
+    report && report.previousSubmitted
+      ? Math.round(
+          ((report.submitted - report.previousSubmitted) /
+            report.previousSubmitted) *
+            100
+        )
+      : null;
+
+  const largest = [...categories]
+    .filter((category) => category.name !== "Other")
+    .sort((a, b) => b.count - a.count)[0];
+
+  const insight = !report
+    ? "Loading..."
+    : !submitted
+      ? "No donations were submitted in this period."
+      : `${largest ? `${largest.name} is the largest named category. ` : ""}` +
+        `${report.matched} of ${submitted} donations have been matched with an NGO or clinic, ` +
+        `and ${report.rejected} ${report.rejected === 1 ? "was" : "were"} rejected by a verifier.`;
 
   const exportCSV = () => {
-    const rows = [
-      [
-        "Week",
-        "Donations Submitted",
-        "Successfully Matched",
-      ],
-      ...weeklyData.map((item) => [
-        item.week,
-        item.donations.toString(),
-        item.matched.toString(),
-      ]),
-    ];
+    if (!report) return;
 
-    const categoryRows = [
+    const rows: (string | number)[][] = [
+      ["Period", `Last ${days} days`],
+      ["Donations Submitted", report.submitted],
+      ["Successfully Matched", report.matched],
+      ["Rejected by Verifier", report.rejected],
+      [
+        "Avg. Time to Distribution",
+        formatDuration(report.averageHoursToDistribution),
+      ],
+      [],
+      ["Dates", "Donations Submitted", "Successfully Matched"],
+      ...timeline.map((item) => [item.label, item.donations, item.matched]),
       [],
       ["Top Categories", "Percentage"],
       ...categories.map((category) => [
@@ -106,11 +123,17 @@ const Reports: React.FC = () => {
       ]),
     ];
 
-    const csvContent = [
-      ...rows,
-      ...categoryRows,
-    ]
-      .map((row) => row.join(","))
+    // Quote every cell so commas or formulas in a category stay plain text
+    const csvContent = rows
+      .map((row) =>
+        row
+          .map((cell) => {
+            const text = String(cell);
+            const safe = /^[=+@-]/.test(text) && text !== "-" ? `'${text}` : text;
+            return `"${safe.replace(/"/g, '""')}"`;
+          })
+          .join(",")
+      )
       .join("\n");
 
     const blob = new Blob([csvContent], {
@@ -118,7 +141,6 @@ const Reports: React.FC = () => {
     });
 
     const url = URL.createObjectURL(blob);
-
     const link = document.createElement("a");
 
     link.href = url;
@@ -126,7 +148,6 @@ const Reports: React.FC = () => {
 
     document.body.appendChild(link);
     link.click();
-
     document.body.removeChild(link);
 
     URL.revokeObjectURL(url);
@@ -167,19 +188,20 @@ const Reports: React.FC = () => {
           <div className="header-actions">
 
             <select
-              value={period}
+              value={days}
               onChange={(event) =>
-                setPeriod(event.target.value)
+                setDays(Number(event.target.value))
               }
             >
-              <option>Last 30 days</option>
-              <option>Last 7 days</option>
-              <option>Last 90 days</option>
+              <option value={7}>Last 7 days</option>
+              <option value={30}>Last 30 days</option>
+              <option value={90}>Last 90 days</option>
             </select>
 
             <button
               className="export-button"
               onClick={exportCSV}
+              disabled={!report}
             >
               <Download size={14} />
               Export CSV
@@ -188,6 +210,8 @@ const Reports: React.FC = () => {
           </div>
 
         </div>
+
+        {error && <p role="alert">{error}</p>}
 
         {/* SUMMARY CARDS */}
         <div className="summary-grid">
@@ -200,9 +224,11 @@ const Reports: React.FC = () => {
 
             <div>
               <span>Donations Submitted</span>
-              <strong>612</strong>
+              <strong>{report ? submitted : "-"}</strong>
               <small>
-                +12% from previous period
+                {change === null
+                  ? "No earlier data to compare"
+                  : `${change > 0 ? "+" : ""}${change}% from previous period`}
               </small>
             </div>
 
@@ -216,9 +242,9 @@ const Reports: React.FC = () => {
 
             <div>
               <span>Successfully Matched</span>
-              <strong>548</strong>
+              <strong>{report ? report.matched : "-"}</strong>
               <small>
-                89.5% match success rate
+                {percent(report?.matched ?? 0, submitted)}% match success rate
               </small>
             </div>
 
@@ -232,9 +258,9 @@ const Reports: React.FC = () => {
 
             <div>
               <span>Rejected by Verifier</span>
-              <strong>31</strong>
+              <strong>{report ? report.rejected : "-"}</strong>
               <small>
-                5.1% of submitted donations
+                {percent(report?.rejected ?? 0, submitted)}% of submitted donations
               </small>
             </div>
 
@@ -248,7 +274,9 @@ const Reports: React.FC = () => {
 
             <div>
               <span>Avg. Time to Distribution</span>
-              <strong>2.3 days</strong>
+              <strong>
+                {formatDuration(report?.averageHoursToDistribution)}
+              </strong>
               <small>
                 From acceptance to distribution
               </small>
@@ -271,7 +299,7 @@ const Reports: React.FC = () => {
                   ACTIVITY
                 </p>
 
-                <h2>Donations by Week</h2>
+                <h2>Donations Over Time</h2>
               </div>
 
               <BarChart3 size={19} />
@@ -280,13 +308,7 @@ const Reports: React.FC = () => {
 
             <div className="chart">
 
-              {weeklyData.map((item) => {
-
-                const maxValue = Math.max(
-                  ...weeklyData.map(
-                    (data) => data.donations
-                  )
-                );
+              {timeline.map((item) => {
 
                 const height =
                   (item.donations / maxValue) *
@@ -295,7 +317,7 @@ const Reports: React.FC = () => {
                 return (
                   <div
                     className="bar-column"
-                    key={item.week}
+                    key={item.label}
                   >
 
                     <div className="bar-value">
@@ -315,7 +337,7 @@ const Reports: React.FC = () => {
                     </div>
 
                     <span>
-                      {item.week}
+                      {item.label}
                     </span>
 
                   </div>
@@ -333,7 +355,7 @@ const Reports: React.FC = () => {
 
               <span>
                 <i className="legend-line" />
-                Total: {totalDonations}
+                Total: {submitted}
               </span>
 
             </div>
@@ -358,6 +380,10 @@ const Reports: React.FC = () => {
             </div>
 
             <div className="category-list">
+
+              {report && categories.length === 0 && (
+                <p className="insight-text">No donations yet.</p>
+              )}
 
               {categories.map((category) => (
                 <div
@@ -411,12 +437,7 @@ const Reports: React.FC = () => {
             </p>
 
             <p className="insight-text">
-              Pain Relief medicines currently make up
-              the largest category of donations, while
-              the overall matching rate remains strong.
-              Continue monitoring rejected and
-              near-expiry donations to maintain safe
-              redistribution.
+              {insight}
             </p>
 
           </div>

@@ -50,6 +50,7 @@ function DonateMedicine() {
     setPhoto(file);
     setPhotoPreview(URL.createObjectURL(file));
     setPhotoUrl("");
+    setExpiryDate("");
     setExpiryDetected(false);
     setAiLoading(true);
 
@@ -132,7 +133,7 @@ if (data.expiryDate) {
   setExpiryDetected(false);
 
   setError(
-    "Expiry date could not be detected from the medicine photo. Please upload a clear photo showing the expiry date."
+    "Expiry date could not be detected from the photo. Please type it exactly as printed on the medicine."
   );
 }
 
@@ -244,14 +245,17 @@ if (data.expiryDate) {
       return;
     }
 
-if (!expiryDate || !expiryDetected) {
+if (!expiryDate) {
+      setError("Please enter the expiry date printed on the medicine.");
+      return;
+    }
 
-  setError(
-    "Donation cannot be submitted because the expiry date was not detected from the medicine photo."
-  );
-
-  return;
-}
+    if (new Date(`${expiryDate}-01T00:00:00`) < new Date(new Date().setHours(0, 0, 0, 0))) {
+      setError(
+        "This expiry date is too close or already past, so it cannot be donated."
+      );
+      return;
+    }
 
     if (!location.trim()) {
       setError("Location is required.");
@@ -312,7 +316,12 @@ if (!expiryDate || !expiryDetected) {
             photoUrl: photoUrl,
 
             location: location.trim(),
-            description: description.trim(),
+            /* Tell the verifier when the date was typed, not scanned. */
+            description: expiryDetected
+              ? description.trim()
+              : `[Expiry date typed by donor - check against photo] ${description.trim()}`
+                  .trim()
+                  .slice(0, 1000),
           }),
         }
       );
@@ -658,13 +667,13 @@ if (!expiryDate || !expiryDetected) {
                 <input
                   type="month"
                   value={expiryDate}
-                  onChange={(event) =>
-                    setExpiryDate(
-                      event.target.value
-                    )
-                  }
+                  onChange={(event) => {
+                    setExpiryDate(event.target.value);
+                    setExpiryDetected(false);
+                    setError("");
+                  }}
                   required
-                  disabled={!expiryDetected}
+                  disabled={aiLoading}
                 />
 
                 </div>
@@ -853,7 +862,7 @@ if (!expiryDate || !expiryDetected) {
                   </span>
 
                   <strong>
-                    {expiryDate
+                    {expiryDetected && expiryDate
                       ? expiryDate.replace(
                           "-",
                           "/"
@@ -916,8 +925,8 @@ if (!expiryDate || !expiryDetected) {
                       </strong>
 
                       <p>
-                        Donation cannot be submitted until
-                        the expiry date is visible in the photo.
+                        Type the expiry date in the form. A verifier
+                        will check it against the photo.
                       </p>
 
                     </div>

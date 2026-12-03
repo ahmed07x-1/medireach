@@ -8,61 +8,114 @@ import {
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import DonorLayout from "../../components/DonorLayout";
+import { API_BASE_URL } from "../../config/api";
+
+interface Donation {
+  id: number;
+  medicineName: string;
+  quantity: number;
+  expiryDate: string | null;
+  status: string;
+  createdAt: string | null;
+}
+
+interface Notification {
+  id: number;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string | null;
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  PENDING_VERIFICATION: "Pending Verification",
+  APPROVED: "Verified",
+  REJECTED: "Rejected",
+  ACCEPTED: "Accepted",
+  COLLECTED: "Collected",
+  DISTRIBUTED: "Distributed",
+};
+
+// The user that Login.tsx saved.
+function getStoredUser(): { id?: number; name?: string } {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function formatDate(value: string | null, options: Intl.DateTimeFormatOptions) {
+  return value ? new Date(value).toLocaleDateString("en-IN", options) : "-";
+}
+
+async function getJson(path: string) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not load your data. Please log in again.");
+  }
+
+  return response.json();
+}
 
 function DonorDashboard() {
 
   const navigate = useNavigate();
 
-  // Temporary data
-  const donations = [
-    {
-      medicine: "Paracetamol",
-      quantity: "2 strips",
-      expiry: "Jun 2027",
-      submitted: "2 days ago",
-      status: "Accepted",
-    },
-    {
-      medicine: "Cetirizine",
-      quantity: "1 strip",
-      expiry: "Dec 2027",
-      submitted: "1 day ago",
-      status: "Pending Verification",
-    },
-    {
-      medicine: "Vitamin C Tablets",
-      quantity: "2 bottles",
-      expiry: "Mar 2026",
-      submitted: "1 week ago",
-      status: "Distributed",
-    },
-    {
-      medicine: "Amoxicillin",
-      quantity: "3 strips",
-      expiry: "Aug 2027",
-      submitted: "3 days ago",
-      status: "Verified",
-    },
-  ];
+  const user = getStoredUser();
 
-  // Temporary notifications
-  const notifications = [
-    {
-      title: "Hope Diabetes Care accepted your donation.",
-      description:
-        "Paracetamol · 2 strips — they'll collect it within 48 hours.",
-      time: "2 hrs ago",
-    },
-    {
-      title: "Your Amoxicillin donation was verified.",
-      description:
-        "It is now visible to nearby NGOs and clinics.",
-      time: "10 min ago",
-    },
-  ];
+  const [donations, setDonations] = useState<Donation[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!user.id) {
+      setError("Please log in again.");
+      setLoading(false);
+      return;
+    }
+
+    Promise.all([
+      getJson(`/api/donations/donor/${user.id}`),
+      getJson("/api/notifications"),
+    ])
+      .then(([donationData, notificationData]) => {
+        setDonations(donationData);
+        setNotifications(notificationData);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [user.id]);
+
+  const countByStatus = (...statuses: string[]) =>
+    donations.filter((d) => statuses.includes(d.status)).length;
+
+  const recentDonations = [...donations]
+    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+    .slice(0, 4);
+
+  const latestNotifications = [...notifications]
+    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+    .slice(0, 2);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const distributedUnits = donations
+    .filter((d) => d.status === "DISTRIBUTED")
+    .reduce((total, d) => total + (d.quantity || 0), 0);
+
+  // Show a dash until real numbers have arrived.
+  const show = (value: number) => (loading || error ? "-" : String(value));
 
   return (
     <DonorLayout>
@@ -80,7 +133,7 @@ function DonorDashboard() {
           </p>
 
           <h1>
-            Welcome back, Elisha 
+            Welcome back, {user.name || "Donor"}
           </h1>
 
           <p className="header-description">
@@ -98,6 +151,8 @@ function DonorDashboard() {
 
       </section>
 
+      {error && <p role="alert">{error}</p>}
+
 
       {/* =========================
           STATISTICS
@@ -106,25 +161,25 @@ function DonorDashboard() {
       <section className="stats-grid">
 
         <StatCard
-          number="15"
+          number={show(donations.length)}
           label="Total Donations"
           icon={<Heart size={20} />}
         />
 
         <StatCard
-          number="1"
+          number={show(countByStatus("PENDING_VERIFICATION"))}
           label="Pending Verification"
           icon={<Clock3 size={20} />}
         />
 
         <StatCard
-          number="3"
+          number={show(countByStatus("ACCEPTED", "COLLECTED"))}
           label="Accepted by NGO"
           icon={<CheckCircle2 size={20} />}
         />
 
         <StatCard
-          number="5"
+          number={show(countByStatus("DISTRIBUTED"))}
           label="Distributed"
           icon={<Truck size={20} />}
         />
@@ -171,11 +226,15 @@ function DonorDashboard() {
 
           <div className="donation-list">
 
-            {donations.map((donation, index) => (
+            {!loading && !error && donations.length === 0 && (
+              <p style={{ padding: "20px" }}>No donations yet.</p>
+            )}
+
+            {recentDonations.map((donation) => (
 
               <div
                 className="donation-row"
-                key={index}
+                key={donation.id}
               >
 
                 {/* Medicine icon */}
@@ -190,11 +249,11 @@ function DonorDashboard() {
                 <div className="medicine-info">
 
                   <strong>
-                    {donation.medicine}
+                    {donation.medicineName}
                   </strong>
 
                   <span>
-                    {donation.quantity}
+                    Quantity: {donation.quantity}
                   </span>
 
                 </div>
@@ -209,7 +268,7 @@ function DonorDashboard() {
                   </small>
 
                   <span>
-                    {donation.expiry}
+                    {formatDate(donation.expiryDate, { month: "short", year: "numeric" })}
                   </span>
 
                 </div>
@@ -224,7 +283,7 @@ function DonorDashboard() {
                   </small>
 
                   <span>
-                    {donation.submitted}
+                    {formatDate(donation.createdAt, { day: "numeric", month: "short" })}
                   </span>
 
                 </div>
@@ -233,7 +292,7 @@ function DonorDashboard() {
                 {/* Status */}
 
                 <StatusBadge
-                  status={donation.status}
+                  status={STATUS_LABELS[donation.status] || donation.status}
                 />
 
               </div>
@@ -266,7 +325,7 @@ function DonorDashboard() {
             </div>
 
             <span className="notification-count">
-              3
+              {show(unreadCount)}
             </span>
 
           </div>
@@ -274,39 +333,43 @@ function DonorDashboard() {
 
           <div className="notification-list">
 
-            {notifications.map(
-              (notification, index) => (
+            {!loading && !error && notifications.length === 0 && (
+              <p style={{ padding: "20px 0" }}>No notifications yet.</p>
+            )}
 
-                <div
-                  className="notification-row"
-                  key={index}
-                >
+            {latestNotifications.map((notification) => (
 
-                  <div className="notification-icon">
-                    <Bell size={17} />
-                  </div>
+              <div
+                className="notification-row"
+                key={notification.id}
+              >
 
+                <div className="notification-icon">
+                  <Bell size={17} />
+                </div>
 
-                  <div className="notification-content">
+                <div className="notification-content">
 
-                    <strong>
-                      {notification.title}
-                    </strong>
+                  <strong>
+                    {notification.title}
+                  </strong>
 
-                    <p>
-                      {notification.description}
-                    </p>
+                  <p>
+                    {notification.message}
+                  </p>
 
-                    <small>
-                      {notification.time}
-                    </small>
-
-                  </div>
+                  <small>
+                    {formatDate(notification.createdAt, {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </small>
 
                 </div>
 
-              )
-            )}
+              </div>
+
+            ))}
 
           </div>
 
@@ -339,11 +402,11 @@ function DonorDashboard() {
         <div>
 
           <strong>
-            12 people
+            {show(distributedUnits)} units
           </strong>
 
           <span>
-            helped by your donations so far
+            of medicine distributed from your donations
           </span>
 
         </div>

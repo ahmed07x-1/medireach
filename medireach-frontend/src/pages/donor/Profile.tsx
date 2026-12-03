@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   User,
   Mail,
@@ -11,18 +11,87 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import DonorLayout from "../../components/DonorLayout";
+import { API_BASE_URL, getAuthHeaders, getTokenHeaders } from "../../config/api";
+
+const readStoredUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    return {};
+  }
+};
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
 
   const [isEditing, setIsEditing] = useState(false);
 
-  const [name, setName] = useState("Priya Sharma");
-  const [email] = useState("priya@example.com");
-  const [phone, setPhone] = useState("+91 98765 43210");
-  const [location, setLocation] = useState("Pune, Maharashtra");
+  const [storedUser] = useState(readStoredUser);
+  const [name, setName] = useState<string>(storedUser.name || "");
+  const [savedName, setSavedName] = useState<string>(storedUser.name || "");
+  const [email, setEmail] = useState<string>(storedUser.email || "");
+  const [status, setStatus] = useState("");
+  const [memberSince, setMemberSince] = useState("");
+  const [message, setMessage] = useState("");
 
-  const handleSave = () => {
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/donor/profile`, {
+          headers: getTokenHeaders() as HeadersInit,
+        });
+
+        if (!response.ok) throw new Error("Request failed");
+
+        const data = await response.json();
+        setName(data.name || "");
+        setSavedName(data.name || "");
+        setEmail(data.email || "");
+        setStatus(data.status || "");
+        setMemberSince(
+          data.createdAt
+            ? new Date(data.createdAt).toLocaleDateString("en-IN", {
+                month: "long",
+                year: "numeric",
+              })
+            : ""
+        );
+      } catch {
+        setMessage("Unable to load your profile. Please login again.");
+      }
+    };
+
+    loadProfile();
+  }, []);
+
+  const handleSave = async () => {
+    setMessage("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/donor/profile`, {
+        method: "PUT",
+        headers: getAuthHeaders() as HeadersInit,
+        body: JSON.stringify({ name }),
+      });
+
+      if (!response.ok) throw new Error("Request failed");
+
+      const data = await response.json();
+      localStorage.setItem(
+        "user",
+        JSON.stringify({ ...readStoredUser(), name: data.name })
+      );
+      setName(data.name);
+      setSavedName(data.name);
+      setIsEditing(false);
+      setMessage("Profile updated.");
+    } catch {
+      setMessage("Unable to save. Check the name and try again.");
+    }
+  };
+
+  const handleCancel = () => {
+    setName(savedName);
     setIsEditing(false);
   };
 
@@ -55,7 +124,7 @@ const Profile: React.FC = () => {
             <div className="edit-actions">
               <button
                 className="cancel-btn"
-                onClick={() => setIsEditing(false)}
+                onClick={handleCancel}
               >
                 <X size={17} />
                 Cancel
@@ -72,17 +141,19 @@ const Profile: React.FC = () => {
           )}
         </div>
 
+        {message && <p role="status">{message}</p>}
+
         {/* Profile Card */}
         <div className="profile-card">
 
           {/* Profile Top */}
           <div className="profile-top">
             <div className="avatar">
-              {name.charAt(0).toUpperCase()}
+              {savedName.charAt(0).toUpperCase()}
             </div>
 
             <div className="profile-main-info">
-              <h2>{name}</h2>
+              <h2>{savedName}</h2>
 
               <div className="role-badge">
                 <ShieldCheck size={15} />
@@ -136,38 +207,6 @@ const Profile: React.FC = () => {
               </small>
             </div>
 
-            <div className="field">
-              <label>Phone Number</label>
-
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              ) : (
-                <div className="field-value">
-                  📞 {phone}
-                </div>
-              )}
-            </div>
-
-            <div className="field">
-              <label>Location</label>
-
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
-              ) : (
-                <div className="field-value">
-                  📍 {location}
-                </div>
-              )}
-            </div>
-
           </div>
 
           {/* Account Information */}
@@ -190,13 +229,13 @@ const Profile: React.FC = () => {
 
               <strong className="active-status">
                 <span className="status-dot" />
-                Active
+                {status || "-"}
               </strong>
             </div>
 
             <div className="account-item">
               <span>Member Since</span>
-              <strong>August 2026</strong>
+              <strong>{memberSince || "-"}</strong>
             </div>
 
           </div>
