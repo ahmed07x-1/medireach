@@ -1,0 +1,56 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: api-gateway
+
+  main:
+    web-application-type: reactive
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+
+          routes:
+
+            - id: auth-service
+              uri: http://localhost:8080
+              predicates:
+                - Path=/auth/**
+
+            - id: donation-service
+              uri: http://localhost:8080
+              predicates:
+                - Path=/api/donations/**
+
+            - id: donor-service
+              uri: http://localhost:8080
+              predicates:
+                - Path=/api/donor/**
+
+            - id: ngo-service
+              uri: http://localhost:8080
+              predicates:
+                - Path=/api/ngo/**
+
+            - id: verifier-service
+              uri: http://localhost:8080
+              predicates:
+                - Path=/api/verifier/**
+
+            - id: admin-service
+              uri: http://localhost:8080
+              predicates:
+                - Path=/api/admin/**
+
+            - id: notification-service
+              uri: http://localhost:8080
+              predicates:
+                - Path=/api/notifications/**
+
+            - id: uploaded-photos
+              uri: http://localhost:8080
+              predicates:
+                - Path=/uploads/**

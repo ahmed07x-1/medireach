@@ -1,0 +1,18 @@
+# Local settings with passwords and keys (never commit)
+backend/medireach-backend/**/application*.properties
+.env
+.env.*
+
+# Dependencies and build output
+node_modules/
+dist/
+target/
+
+# User uploads, logs and local files
+uploads/
+*.log
+*.hprof
+hs_err_pid*
+desktop.ini
+.vscode/
+*.zip
