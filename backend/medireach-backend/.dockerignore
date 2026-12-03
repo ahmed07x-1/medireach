@@ -1,0 +1,7 @@
+target
+uploads
+*.log
+.vscode
+.idea
+# Local secrets must never go into the image
+src/main/resources/application.properties

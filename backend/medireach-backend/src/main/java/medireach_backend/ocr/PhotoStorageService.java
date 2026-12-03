@@ -32,11 +32,20 @@ public class PhotoStorageService {
             throw new RuntimeException("Uploaded file must be an image");
         }
 
+        // Only picture files; an uploaded web page or SVG could run scripts
+        String extension =
+                extractExtension(photo.getOriginalFilename()).toLowerCase();
+
+        if (!extension.matches("\\.(jpg|jpeg|png|webp|gif|bmp)")) {
+            throw new RuntimeException(
+                    "Photo must be a JPG, PNG, WEBP, GIF or BMP file");
+        }
+
         try {
             Path directory = Path.of(uploadDir);
             Files.createDirectories(directory);
 
-            String fileName = UUID.randomUUID() + extractExtension(photo.getOriginalFilename());
+            String fileName = UUID.randomUUID() + extension;
             Path destination = directory.resolve(fileName);
 
             photo.transferTo(destination);
