@@ -27,12 +27,13 @@ public class AuthService {
 
 public AuthService(
         UserRepository userRepository,
-        NgoProfileRepository ngoProfileRepository) {
+        NgoProfileRepository ngoProfileRepository,
+        JwtService jwtService) {
 
     this.userRepository = userRepository;
     this.ngoProfileRepository = ngoProfileRepository;
     this.passwordEncoder = new BCryptPasswordEncoder();
-    this.jwtService = new JwtService();
+    this.jwtService = jwtService;
 }
 
     // =====================================================
@@ -40,6 +41,10 @@ public AuthService(
     // =====================================================
 
     public RegisterResponse register(User user) {
+
+        // The database assigns these; never accept them from the request
+        user.setId(null);
+        user.setCreatedAt(null);
 
         // Check if email already exists
         if (userRepository.findByEmail(user.getEmail()) != null) {
@@ -373,6 +378,10 @@ if ("INACTIVE".equals(user.getStatus())) {
     // =====================================================
 
     public RegisterResponse createVerifier(User user) {
+
+        // The database assigns these; never accept them from the request
+        user.setId(null);
+        user.setCreatedAt(null);
 
         // Check if email already exists
         if (userRepository.findByEmail(user.getEmail()) != null) {

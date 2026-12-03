@@ -100,9 +100,18 @@ public class NgoController {
     public ResponseEntity<Donation> getDonation(
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(
-                ngoService.getDonationById(id)
-        );
+        Long ngoId = currentNgoId();
+        Donation donation = ngoService.getDonationById(id);
+
+        boolean available =
+                "APPROVED".equals(donation.getStatus())
+                && donation.getNgoId() == null;
+
+        if (!available && !ngoId.equals(donation.getNgoId())) {
+            return ResponseEntity.status(403).build();
+        }
+
+        return ResponseEntity.ok(donation);
     }
 
     // =========================================================

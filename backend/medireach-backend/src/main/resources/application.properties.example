@@ -32,3 +32,8 @@ spring.mail.properties.mail.smtp.starttls.enable=true
 # ============================================================
 
 ocr.space.api-key=YOUR_OCR_SPACE_API_KEY
+
+# Login token key (random, 32+ characters). Blank = new key on every restart
+app.jwt.secret=
+# Password for admin@medireach.com, used only when that account is first created
+app.admin.password=

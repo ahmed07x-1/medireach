@@ -2,10 +2,14 @@ package medireach_backend.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import medireach_backend.entity.Donation;
+import medireach_backend.entity.User;
+import medireach_backend.repository.UserRepository;
 import medireach_backend.service.DonationService;
 
 @RestController
@@ -14,8 +18,14 @@ public class DonationController {
 
     private final DonationService donationService;
 
-    public DonationController(DonationService donationService) {
+    private final UserRepository userRepository;
+
+    public DonationController(
+            DonationService donationService,
+            UserRepository userRepository) {
+
         this.donationService = donationService;
+        this.userRepository = userRepository;
     }
 
     // =====================================================
@@ -25,13 +35,13 @@ public class DonationController {
     @PostMapping
     public ResponseEntity<Donation> createDonation(
             @RequestBody Donation donation,
-            @RequestParam Long donorId) // reads the parameter
-            {
+            Authentication authentication) {
 
+        // The donor is the logged-in user, not a value sent by the browser
         Donation savedDonation =
                 donationService.createDonation(
                         donation,
-                        donorId
+                        currentUser(authentication).getId()
                 );
 
         return ResponseEntity.ok(savedDonation);
@@ -43,7 +53,12 @@ public class DonationController {
 
     @GetMapping("/donor/{donorId}")
     public ResponseEntity<List<Donation>> getDonorDonations(
-            @PathVariable Long donorId) {
+            @PathVariable Long donorId,
+            Authentication authentication) {
+
+        if (!currentUser(authentication).getId().equals(donorId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
 
         return ResponseEntity.ok(
                 donationService.getDonationsByDonor(donorId)
@@ -68,10 +83,26 @@ public class DonationController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Donation> getDonationById(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Authentication authentication) {
 
-        return ResponseEntity.ok(
-                donationService.getDonationById(id)
-        );
+        User user = currentUser(authentication);
+        Donation donation = donationService.getDonationById(id);
+
+        boolean allowed =
+                "ADMIN".equals(user.getRole())
+                || "VERIFIER".equals(user.getRole())
+                || user.getId().equals(donation.getDonorId())
+                || user.getId().equals(donation.getNgoId());
+
+        if (!allowed) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        return ResponseEntity.ok(donation);
+    }
+
+    private User currentUser(Authentication authentication) {
+        return userRepository.findByEmail(authentication.getName());
     }
 }

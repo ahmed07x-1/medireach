@@ -1,5 +1,6 @@
 package medireach_backend;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -12,8 +13,14 @@ public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
 
-    public DataInitializer(UserRepository userRepository) {
+    private final String adminPassword;
+
+    public DataInitializer(
+            UserRepository userRepository,
+            @Value("${app.admin.password:}") String adminPassword) {
+
         this.userRepository = userRepository;
+        this.adminPassword = adminPassword;
     }
 
     @Override
@@ -23,7 +30,13 @@ public class DataInitializer implements CommandLineRunner {
         User existingAdmin =
                 userRepository.findByEmail("admin@medireach.com");
 
-        if (existingAdmin == null) {
+        if (existingAdmin == null && adminPassword.isBlank()) {
+
+            System.out.println(
+                    "No ADMIN created: set app.admin.password and restart."
+            );
+
+        } else if (existingAdmin == null) {
 
             BCryptPasswordEncoder passwordEncoder =
                     new BCryptPasswordEncoder();
@@ -34,7 +47,7 @@ public class DataInitializer implements CommandLineRunner {
             admin.setEmail("admin@medireach.com");
 
             admin.setPassword(
-                    passwordEncoder.encode("Admin@123")
+                    passwordEncoder.encode(adminPassword)
             );
 
             admin.setRole("ADMIN");

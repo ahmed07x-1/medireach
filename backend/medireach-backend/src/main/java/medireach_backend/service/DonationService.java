@@ -55,6 +55,16 @@ public class DonationService {
             );
         }
 
+        // These are set by the server, never by the donor's request
+        donation.setId(null);
+        donation.setNgoId(null);
+        donation.setVerifiedById(null);
+        donation.setVerificationNote(null);
+        donation.setReviewedAt(null);
+        donation.setAcceptedAt(null);
+        donation.setCollectedAt(null);
+        donation.setDistributedAt(null);
+
         // Set donor
         donation.setDonorId(donorId);
 

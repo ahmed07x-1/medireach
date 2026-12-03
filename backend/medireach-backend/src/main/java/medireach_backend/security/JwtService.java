@@ -1,7 +1,10 @@
 package medireach_backend.security;
 
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.Date;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Claims;
@@ -12,8 +15,19 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
-    private final String SECRET_KEY =
-            "medireach-super-secret-key-2026-123";
+    private final byte[] secretKey;
+
+    // Set app.jwt.secret (env var APP_JWT_SECRET), at least 32 characters.
+    // Without it a random key is used, so a restart logs everyone out.
+    public JwtService(@Value("${app.jwt.secret:}") String secret) {
+
+        if (secret.isBlank()) {
+            secretKey = new byte[32];
+            new SecureRandom().nextBytes(secretKey);
+        } else {
+            secretKey = secret.getBytes(StandardCharsets.UTF_8);
+        }
+    }
 
     // Generate JWT token
     public String generateToken(String email, String role) {
@@ -25,7 +39,7 @@ public class JwtService {
                 .expiration(new Date(
                         System.currentTimeMillis() + 1000 * 60 * 60))
                 .signWith(
-                        Keys.hmacShaKeyFor(SECRET_KEY.getBytes()),
+                        Keys.hmacShaKeyFor(secretKey),
                         SignatureAlgorithm.HS256)
                 .compact();
     }
@@ -59,7 +73,7 @@ public class JwtService {
 
         return Jwts.parser()
                 .verifyWith(
-                        Keys.hmacShaKeyFor(SECRET_KEY.getBytes()))
+                        Keys.hmacShaKeyFor(secretKey))
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

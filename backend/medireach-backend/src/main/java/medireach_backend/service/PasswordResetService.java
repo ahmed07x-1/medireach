@@ -1,5 +1,7 @@
 package medireach_backend.service;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 
@@ -20,6 +22,10 @@ public class PasswordResetService {
     private final BCryptPasswordEncoder passwordEncoder;
 
     private final SecureRandom secureRandom = new SecureRandom();
+
+    // Wrong guesses per OTP; the OTP is cancelled after 5
+    private final Map<Long, Integer> failedAttempts =
+            new ConcurrentHashMap<>();
 
     public PasswordResetService(
             UserRepository userRepository,
@@ -118,6 +124,8 @@ public class PasswordResetService {
 
         if (!token.getOtp().equals(otp)) {
 
+            recordFailedAttempt(token);
+
             throw new RuntimeException(
                     "Invalid OTP"
             );
@@ -174,6 +182,8 @@ public class PasswordResetService {
         // Check OTP
         if (!token.getOtp().equals(otp)) {
 
+            recordFailedAttempt(token);
+
             throw new RuntimeException(
                     "Invalid OTP"
             );
@@ -201,5 +211,17 @@ public class PasswordResetService {
         // Mark OTP as used
         token.setUsed(true);
         tokenRepository.save(token);
+    }
+
+    private void recordFailedAttempt(PasswordResetToken token) {
+
+        int attempts =
+                failedAttempts.merge(token.getId(), 1, Integer::sum);
+
+        if (attempts >= 5) {
+            token.setUsed(true);
+            tokenRepository.save(token);
+            failedAttempts.remove(token.getId());
+        }
     }
 }

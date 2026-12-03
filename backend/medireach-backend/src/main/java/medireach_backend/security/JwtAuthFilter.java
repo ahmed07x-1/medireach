@@ -1,5 +1,7 @@
 package medireach_backend.security;
 
+import medireach_backend.entity.User;
+import medireach_backend.repository.UserRepository;
 import java.io.IOException;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -18,8 +20,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
 
-    public JwtAuthFilter(JwtService jwtService) {
+    private final UserRepository userRepository;
+
+    public JwtAuthFilter(
+            JwtService jwtService,
+            UserRepository userRepository) {
+
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -47,9 +55,20 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             // Validate token
             if (jwtService.isTokenValid(token)) {
 
-                // Get email and role
+                // Check the account as it is now in the database
                 String email = jwtService.extractEmail(token);
-                String role = jwtService.extractRole(token);
+                User user = userRepository.findByEmail(email);
+
+                if (user == null
+                        || "INACTIVE".equals(user.getStatus())
+                        || "PENDING".equals(user.getStatus())
+                        || "REJECTED".equals(user.getStatus())) {
+
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
+                String role = user.getRole();
 
                 // Create authentication
                 UsernamePasswordAuthenticationToken authentication =
