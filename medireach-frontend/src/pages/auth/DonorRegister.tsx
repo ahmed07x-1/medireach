@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/auth/AuthLayout";
 
@@ -11,6 +13,8 @@ interface DonorRegisterForm {
 
 function DonorRegister() {
   const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -116,17 +120,28 @@ function DonorRegister() {
           {/* Password */}
           <label>Password</label>
 
-          <input
-            type="password"
-            placeholder="Create a password"
-            {...register("password", {
-              required: "Password is required",
-              minLength: {
-                value: 6,
-                message: "Password must be at least 6 characters",
-              },
-            })}
-          />
+          <div className="password-field">
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder="Create a password"
+              {...register("password", {
+                required: "Password is required",
+                minLength: {
+                  value: 6,
+                  message: "Password must be at least 6 characters",
+                },
+              })}
+            />
+
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
 
           {errors.password && (
             <span className="error">
@@ -137,15 +152,26 @@ function DonorRegister() {
           {/* Confirm Password */}
           <label>Confirm password</label>
 
-          <input
-            type="password"
-            placeholder="Re-enter your password"
-            {...register("confirmPassword", {
-              required: "Please confirm your password",
-              validate: (value) =>
-                value === password || "Passwords do not match",
-            })}
-          />
+          <div className="password-field">
+            <input
+              type={showConfirmPassword ? "text" : "password"}
+              placeholder="Re-enter your password"
+              {...register("confirmPassword", {
+                required: "Please confirm your password",
+                validate: (value) =>
+                  value === password || "Passwords do not match",
+              })}
+            />
+
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+            >
+              {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
 
           {errors.confirmPassword && (
             <span className="error">
@@ -231,6 +257,32 @@ function DonorRegister() {
 
         .register-card input:focus {
           border-color: #a51f48;
+        }
+
+        .password-field {
+          position: relative;
+          margin-bottom: 8px;
+        }
+
+        .register-card .password-field input {
+          margin-bottom: 0;
+          padding-right: 50px;
+        }
+
+        .register-card form .password-toggle,
+        .register-card form .password-toggle:hover {
+          position: absolute;
+          top: 50%;
+          right: 12px;
+          transform: translateY(-50%);
+          display: flex;
+          margin: 0;
+          padding: 4px;
+          border: none;
+          border-radius: 6px;
+          background: transparent;
+          color: #7c203d;
+          cursor: pointer;
         }
 
         .error {
