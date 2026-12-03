@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   User,
@@ -13,17 +13,108 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import VerifierLayout from "../../components/VerifierLayout";
+import { API_BASE_URL, getAuthHeaders, getTokenHeaders } from "../../config/api";
+
+interface Profile {
+  name: string;
+  email: string;
+  status: string;
+  createdAt: string | null;
+  totalReviewed: number;
+  approved: number;
+  rejected: number;
+  averageMinutes: number | null;
+}
+
+const readStoredUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    return {};
+  }
+};
+
+const formatMinutes = (minutes: number | null | undefined) => {
+  if (minutes === null || minutes === undefined) return "-";
+  if (minutes < 60) return `${Math.round(minutes)} min`;
+  if (minutes < 1440) return `${(minutes / 60).toFixed(1)} hours`;
+  return `${(minutes / 1440).toFixed(1)} days`;
+};
 
 const VerifierProfile: React.FC = () => {
   const navigate = useNavigate();
 
   const [editing, setEditing] = useState(false);
 
-  const [name, setName] = useState("Arjun Mehta");
-  const [email, setEmail] = useState("arjun.mehta@medireach.com");
+  const [name, setName] = useState<string>(() => readStoredUser().name || "");
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [message, setMessage] = useState("");
 
-  const handleSave = () => {
-    setEditing(false);
+  const email = profile?.email ?? "";
+  const savedName = profile?.name ?? readStoredUser().name ?? "";
+  const status = profile
+    ? profile.status === "ACTIVE"
+      ? "Active"
+      : profile.status
+    : "-";
+  const memberSince = profile?.createdAt
+    ? new Date(profile.createdAt).toLocaleDateString("en-IN", {
+        month: "long",
+        year: "numeric",
+      })
+    : "-";
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/verifier/profile`, {
+          headers: getTokenHeaders() as HeadersInit,
+        });
+
+        if (!response.ok) throw new Error("Request failed");
+
+        const data = await response.json();
+        setProfile(data);
+        setName(data.name || "");
+      } catch {
+        setMessage("Unable to load your profile. Please login again.");
+      }
+    };
+
+    loadProfile();
+  }, []);
+
+  const handleSave = async () => {
+    setMessage("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/verifier/profile`, {
+        method: "PUT",
+        headers: getAuthHeaders() as HeadersInit,
+        body: JSON.stringify({ name }),
+      });
+
+      if (!response.ok) throw new Error("Request failed");
+
+      const data = await response.json();
+      // The sidebar reads the name from here
+      localStorage.setItem(
+        "user",
+        JSON.stringify({ ...readStoredUser(), name: data.name })
+      );
+      setProfile(data);
+      setName(data.name);
+      setEditing(false);
+      setMessage("Profile updated.");
+    } catch {
+      setMessage("Unable to save. Check the name and try again.");
+    }
+  };
+
+  const toggleEditing = () => {
+    setName(savedName);
+    setMessage("");
+    setEditing(!editing);
   };
 
   const handleLogout = () => {
@@ -58,6 +149,8 @@ const VerifierProfile: React.FC = () => {
 
         </div>
 
+        {message && <p role="status">{message}</p>}
+
         <div className="profile-grid">
 
           {/* Profile Card */}
@@ -71,7 +164,7 @@ const VerifierProfile: React.FC = () => {
 
               <div className="profile-heading">
 
-                <h2>{name}</h2>
+                <h2>{savedName}</h2>
 
                 <div className="role-row">
                   <span className="role-badge">
@@ -81,7 +174,7 @@ const VerifierProfile: React.FC = () => {
 
                   <span className="active-badge">
                     <span className="active-dot"></span>
-                    Active
+                    {status}
                   </span>
                 </div>
 
@@ -89,7 +182,7 @@ const VerifierProfile: React.FC = () => {
 
               <button
                 className="edit-button"
-                onClick={() => setEditing(!editing)}
+                onClick={toggleEditing}
               >
                 <Edit3 size={14} />
                 {editing ? "Cancel" : "Edit Profile"}
@@ -131,10 +224,7 @@ const VerifierProfile: React.FC = () => {
 
                   <input
                     value={email}
-                    disabled={!editing}
-                    onChange={(event) =>
-                      setEmail(event.target.value)
-                    }
+                    disabled
                   />
 
                 </div>
@@ -191,7 +281,7 @@ const VerifierProfile: React.FC = () => {
                 <span>Account Status</span>
 
                 <strong className="status-active">
-                  Active
+                  {status}
                 </strong>
               </div>
 
@@ -202,7 +292,7 @@ const VerifierProfile: React.FC = () => {
 
               <div className="info-row">
                 <span>Member Since</span>
-                <strong>January 2026</strong>
+                <strong>{memberSince}</strong>
               </div>
 
               <div className="info-row">
@@ -238,7 +328,7 @@ const VerifierProfile: React.FC = () => {
                   <ShieldCheck size={18} />
                 </div>
 
-                <strong>341</strong>
+                <strong>{profile?.totalReviewed ?? "-"}</strong>
                 <span>Total Reviewed</span>
 
               </div>
@@ -249,7 +339,7 @@ const VerifierProfile: React.FC = () => {
                   <CheckCircle size={18} />
                 </div>
 
-                <strong>312</strong>
+                <strong>{profile?.approved ?? "-"}</strong>
                 <span>Approved</span>
 
               </div>
@@ -260,7 +350,7 @@ const VerifierProfile: React.FC = () => {
                   <XCircle size={18} />
                 </div>
 
-                <strong>29</strong>
+                <strong>{profile?.rejected ?? "-"}</strong>
                 <span>Rejected</span>
 
               </div>
@@ -271,8 +361,8 @@ const VerifierProfile: React.FC = () => {
                   <Clock3 size={18} />
                 </div>
 
-                <strong>4.2 min</strong>
-                <span>Average Review Time</span>
+                <strong>{formatMinutes(profile?.averageMinutes)}</strong>
+                <span>Average Turnaround</span>
 
               </div>
 
