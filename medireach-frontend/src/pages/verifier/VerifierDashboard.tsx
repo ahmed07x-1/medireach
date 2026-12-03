@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import VerifierLayout from "../../components/VerifierLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface DashboardStats {
   pendingCount: number;
@@ -83,7 +84,7 @@ const VerifierDashboard: React.FC = () => {
       // -------------------------------------------------
 
       const statsResponse = await fetch(
-        "http://localhost:8081/api/verifier/dashboard",
+        `${API_BASE_URL}/api/verifier/dashboard`,
         {
           method: "GET",
           headers: {
@@ -112,7 +113,7 @@ const VerifierDashboard: React.FC = () => {
       // -------------------------------------------------
 
       const pendingResponse = await fetch(
-        "http://localhost:8081/api/verifier/donations/pending",
+        `${API_BASE_URL}/api/verifier/donations/pending`,
         {
           method: "GET",
           headers: {

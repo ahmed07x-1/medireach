@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import AuthLayout from "../../components/auth/AuthLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface NgoForm {
   name: string;
@@ -57,7 +58,7 @@ function NgoRegister() {
       setSubmitting(true);
 
       const response = await fetch(
-        "http://localhost:8081/auth/register/ngo",
+        `${API_BASE_URL}/auth/register/ngo`,
         {
           method: "POST",
           headers: {

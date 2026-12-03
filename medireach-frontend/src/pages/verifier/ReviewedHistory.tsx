@@ -4,13 +4,12 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  AlertTriangle,
   RefreshCw,
   Package,
-  CalendarDays,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import VerifierLayout from "../../components/VerifierLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface Donation {
   id: number;
@@ -96,7 +95,7 @@ const ReviewedHistory: React.FC = () => {
       const token = getToken();
 
       const response = await fetch(
-        "http://localhost:8081/api/verifier/donations/reviewed",
+        `${API_BASE_URL}/api/verifier/donations/reviewed`,
         {
           method: "GET",
           headers: {

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
+import { API_BASE_URL } from "../../config/api";
 
 type NgoStatus = "Pending" | "Approved" | "Rejected";
 
@@ -54,7 +55,7 @@ const NgoApprovals: React.FC = () => {
       }
 
       const response = await fetch(
-        "http://localhost:8081/api/admin/ngos/pending",
+        `${API_BASE_URL}/api/admin/ngos/pending`,
         {
           method: "GET",
           headers: {
@@ -122,7 +123,7 @@ const NgoApprovals: React.FC = () => {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        `http://localhost:8081/api/admin/ngo/${id}/approve`,
+        `${API_BASE_URL}/api/admin/ngo/${id}/approve`,
         {
           method: "PUT",
           headers: {
@@ -177,7 +178,7 @@ const NgoApprovals: React.FC = () => {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        `http://localhost:8081/api/admin/ngo/${id}/reject`,
+        `${API_BASE_URL}/api/admin/ngo/${id}/reject`,
         {
           method: "PUT",
           headers: {

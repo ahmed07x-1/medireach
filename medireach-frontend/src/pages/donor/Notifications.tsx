@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import DonorLayout from "../../components/DonorLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface BackendNotification {
   id: number;
@@ -177,7 +178,7 @@ const Notifications: React.FC = () => {
       }
 
       const response = await fetch(
-        "http://localhost:8081/api/notifications",
+        `${API_BASE_URL}/api/notifications`,
         {
           method: "GET",
           headers: {
@@ -287,7 +288,7 @@ const Notifications: React.FC = () => {
       }
 
       const response = await fetch(
-        "http://localhost:8081/api/notifications/read-all",
+        `${API_BASE_URL}/api/notifications/read-all`,
         {
           method: "PUT",
           headers: {
@@ -361,7 +362,7 @@ const Notifications: React.FC = () => {
       }
 
       const response = await fetch(
-        `http://localhost:8081/api/notifications/${id}/read`,
+        `${API_BASE_URL}/api/notifications/${id}/read`,
         {
           method: "PUT",
           headers: {

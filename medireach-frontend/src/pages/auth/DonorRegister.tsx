@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/auth/AuthLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface DonorRegisterForm {
   name: string;
@@ -27,7 +28,7 @@ function DonorRegister() {
 
   const onSubmit = async (data: DonorRegisterForm) => {
     try {
-      const response = await fetch("http://localhost:8081/auth/register", {
+      const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -1,10 +1,11 @@
+import { API_BASE_URL } from "../config/api";
 // src/api/ngoApi.ts
 
 // ============================================================
 // API BASE URL
 // ============================================================
 
-export const API_BASE = "http://localhost:8081";
+export const API_BASE = API_BASE_URL;
 
 // ============================================================
 // DONATION

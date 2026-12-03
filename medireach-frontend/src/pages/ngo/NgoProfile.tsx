@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import NgoLayout from "../../components/NgoLayout";
+import { API_BASE_URL as GATEWAY_URL } from "../../config/api";
 
 interface NgoProfileData {
   userId: number;
@@ -39,7 +40,7 @@ interface NgoProfileUpdate {
   location: string;
 }
 
-const API_BASE_URL = "http://localhost:8081/api/ngo";
+const API_BASE_URL = `${GATEWAY_URL}/api/ngo`;
 
 const NgoProfile: React.FC = () => {
   const navigate = useNavigate();

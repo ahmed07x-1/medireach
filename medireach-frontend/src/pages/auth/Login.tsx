@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AuthLayout from "../../components/auth/AuthLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface LoginForm {
   email: string;
@@ -21,7 +22,7 @@ function Login() {
 
 const onSubmit = async (data: LoginForm) => {
   try {
-    const response = await fetch("http://localhost:8081/auth/login", {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

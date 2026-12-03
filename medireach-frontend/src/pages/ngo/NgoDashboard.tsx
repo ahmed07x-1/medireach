@@ -12,7 +12,6 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import NgoLayout from "../../components/NgoLayout";
-import { API_BASE_URL } from "../../config/api";
 
 import {
   formatDate,

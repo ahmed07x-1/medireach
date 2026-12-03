@@ -24,7 +24,6 @@ import {
 } from "../../api/ngoApi";
 
 import type {
-  Requirement,
   RequirementRequest,
 } from "../../api/ngoApi";
 

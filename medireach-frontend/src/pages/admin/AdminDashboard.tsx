@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
+import { API_BASE_URL } from "../../config/api";
 
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -51,7 +52,7 @@ const AdminDashboard: React.FC = () => {
 
       try {
         const response = await fetch(
-          "http://localhost:8081/api/admin/dashboard",
+          `${API_BASE_URL}/api/admin/dashboard`,
           {
             method: "GET",
             headers: {

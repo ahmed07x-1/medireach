@@ -7,6 +7,7 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import DonorLayout from "../../components/DonorLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface Donation {
   id: number;
@@ -93,7 +94,7 @@ function MyDonations() {
         localStorage.getItem("token");
 
       const response = await fetch(
-        `http://localhost:8081/api/donations/donor/${donorId}`,
+        `${API_BASE_URL}/api/donations/donor/${donorId}`,
         {
           method: "GET",
 

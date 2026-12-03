@@ -1,5 +1,7 @@
 # Local settings with passwords and keys (never commit)
 backend/medireach-backend/**/application*.properties
+# Safe to commit: contains only placeholders
+!backend/medireach-backend/**/application-prod.properties
 .env
 .env.*
 

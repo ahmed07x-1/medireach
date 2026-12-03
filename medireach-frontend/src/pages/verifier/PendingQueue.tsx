@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import VerifierLayout from "../../components/VerifierLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface BackendDonation {
   id: number;
@@ -130,7 +131,7 @@ const PendingQueue: React.FC = () => {
       const token = getToken();
 
       const response = await fetch(
-        "http://localhost:8081/api/verifier/donations/pending",
+        `${API_BASE_URL}/api/verifier/donations/pending`,
         {
           method: "GET",
           headers: {

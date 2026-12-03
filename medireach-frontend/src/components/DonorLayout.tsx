@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getCurrentUser } from "../utils/currentUser";
+import { API_BASE_URL } from "../config/api";
 
 interface DonorLayoutProps {
   children: React.ReactNode;
@@ -51,7 +52,7 @@ function DonorLayout({ children }: DonorLayoutProps) {
       }
 
       const response = await fetch(
-        "http://localhost:8081/api/notifications/unread-count",
+        `${API_BASE_URL}/api/notifications/unread-count`,
         {
           method: "GET",
           headers: {

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import VerifierLayout from "../../components/VerifierLayout";
+import { API_BASE_URL } from "../../config/api";
 
 interface Donation {
   id: number;
@@ -147,7 +148,7 @@ const DonationReview: React.FC = () => {
       }
 
       const response = await fetch(
-        `http://localhost:8081/api/verifier/donation/${id}`,
+        `${API_BASE_URL}/api/verifier/donation/${id}`,
         {
           method: "GET",
           headers: {
@@ -285,7 +286,7 @@ const DonationReview: React.FC = () => {
       }
 
       const response = await fetch(
-        `http://localhost:8081/api/verifier/donation/${id}/approve`,
+        `${API_BASE_URL}/api/verifier/donation/${id}/approve`,
         {
           method: "PUT",
           headers: {
@@ -363,7 +364,7 @@ const DonationReview: React.FC = () => {
       }
 
       const response = await fetch(
-        `http://localhost:8081/api/verifier/donation/${id}/reject`,
+        `${API_BASE_URL}/api/verifier/donation/${id}/reject`,
         {
           method: "PUT",
           headers: {

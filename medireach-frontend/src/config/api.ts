@@ -11,7 +11,10 @@
 //    ↓
 // MediReach Backend :8080
 
-export const API_BASE_URL = "http://localhost:8081";
+// Set VITE_API_BASE_URL when deploying; localhost is used otherwise.
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8081"
+).replace(/\/+$/, "");
 
 
 // ============================================================
