@@ -36,6 +36,15 @@ interface Donation {
   donorId: number;
 }
 
+// Greeting based on the viewer's local time
+function getGreeting() {
+  const hour = new Date().getHours();
+
+  if (hour >= 5 && hour < 12) return "GOOD MORNING";
+  if (hour >= 12 && hour < 17) return "GOOD AFTERNOON";
+  return "GOOD EVENING";
+}
+
 const VerifierDashboard: React.FC = () => {
   const navigate = useNavigate();
 
@@ -279,7 +288,7 @@ const VerifierDashboard: React.FC = () => {
 
           <div className="welcome-content">
 
-            <span>GOOD AFTERNOON</span>
+            <span>{getGreeting()}</span>
 
             <h2>
               Welcome back, Verifier
