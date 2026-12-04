@@ -25,11 +25,10 @@ const Footer = () => {
 
         {/* Brand Section */}
         <div className="footer-brand">
-          <img
-            src="/logo.png"
-            alt="MediReach Logo"
-            className="footer-logo"
-          />
+          <a href="/" className="footer-logo">
+            <span className="footer-logo-mark">M</span>
+            <span>MediReach</span>
+          </a>
 
           <p className="footer-description">
             MediReach is a digital platform that connects medicine donors
@@ -77,7 +76,7 @@ const Footer = () => {
 
           <div className="footer-contact-item">
             <Phone size={18} />
-            <span>+91 98765 43210</span>
+            <span>+91 97042 18893</span>
           </div>
         </div>
 
@@ -128,10 +127,26 @@ const Footer = () => {
         }
 
         .footer-logo {
-          width: 150px;
-          height: auto;
-          object-fit: contain;
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
           margin-bottom: 18px;
+          font-size: 22px;
+          font-weight: 700;
+          color: #3f2931;
+          text-decoration: none;
+        }
+
+        .footer-logo-mark {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #a92d52;
+          color: white;
+          font-size: 16px;
         }
 
         .footer-description {
@@ -254,10 +269,6 @@ const Footer = () => {
 
           .footer-brand {
             grid-column: auto;
-          }
-
-          .footer-logo {
-            width: 165px;
           }
 
           .footer-bottom {
