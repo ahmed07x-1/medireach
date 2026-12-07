@@ -1,8 +1,16 @@
 # MediReach – Backend
 
-\<p align="center">   \<strong>Java Spring Boot Backend & REST API Services\</strong> \</p>
 
-\<p align="center">   \<a href="[https://github.com/ahmed07x-1/medireach](https://github.com/ahmed07x-1/medireach)">Main Repository\</a> •   \<a href="[https://medireach-frontend.vercel.app/](https://medireach-frontend.vercel.app/)">Live Application\</a> \</p>
+<p align="center">
+  <strong>Java Spring Boot Backend & REST API Services</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ahmed07x-1/medireach">Main Repository</a>
+  •
+  <a href="https://medireach-frontend.vercel.app/">Live Application</a>
+</p>
+
 
 ## 📌 Overview
 
@@ -312,6 +320,8 @@ Developed as the final major project of the Full Stack Java Development course a
 
 ---
 
-\<p align="center">
-&#x20; \<strong>MediReach – Technology for a Better Healthcare Community.\</strong>
-\</p>
+
+<p align="center">
+  <strong>MediReach – Technology for a Better Healthcare Community.</strong>
+</p>
+
