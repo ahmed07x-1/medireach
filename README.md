@@ -7,9 +7,11 @@ MediReach is a medicine donation and redistribution platform designed to connect
 
 The platform provides separate workspaces for donors, NGOs/clinics, medicine verifiers, and administrators so that medicine donations can be submitted, reviewed, accepted, collected, and tracked through a structured workflow.
 
+
 <p align="center">
-  <img src="docs/screenshots/landing-page.jpg" alt="MediReach landing page" width="100%" />
+  <img src="landing-page.jpg" alt="MediReach Landing Page" width="900"/>
 </p>
+
 
 ## Table of Contents
 
