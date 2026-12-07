@@ -30,7 +30,15 @@ const onSubmit = async (data: LoginForm) => {
       body: JSON.stringify(data),
     });
 
-    const result = await response.json();
+    // A sleeping free server answers with an HTML page, not JSON
+    let result: any;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error(
+        "The server is waking up. Please wait about a minute and try again."
+      );
+    }
 
     if (!response.ok) {
       throw new Error(result.message || "Login failed");
