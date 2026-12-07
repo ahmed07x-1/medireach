@@ -87,37 +87,39 @@ The administrator workspace provides platform-level oversight.
 - **Administration:** Admin users can manage accounts and review organization approvals.
 - **Impact visibility:** Dashboard summaries highlight donation and distribution activity.
 
+
 ## Screenshots
 
 ### Landing Page and Authentication
 
 | Landing Page | Login |
 |---|---|
-| ![MediReach landing page](docs/screenshots/landing-page.jpg) | ![MediReach login page](docs/screenshots/login-page.jpg) |
+| ![Landing Page](landing-page.jpg) | ![Login Page](login-page.jpg) |
 
 ### Donor Portal
 
 | Donor Dashboard | My Donations |
 |---|---|
-| ![Donor dashboard](docs/screenshots/donor-dashboard.jpg) | ![My donations](docs/screenshots/my-donations.jpg) |
+| ![Donor Dashboard](donor-dashboard.jpg) | ![My Donations](my-donations.jpg) |
 
 ### NGO / Clinic Portal
 
 | NGO / Clinic Dashboard | Matched Donations |
 |---|---|
-| ![NGO and clinic dashboard](docs/screenshots/ngo-clinic-dashboard.jpg) | ![Matched donations](docs/screenshots/matched-donations.jpg) |
+| ![NGO Dashboard](ngo-clinic-dashboard.jpg) | ![Matched Donations](matched-donations.jpg) |
 
 ### Verifier Portal
 
 | Verifier Dashboard | Reviewed History |
 |---|---|
-| ![Verifier dashboard](docs/screenshots/verifier-dashboard.jpg) | ![Reviewed history](docs/screenshots/reviewed-history.jpg) |
+| ![Verifier Dashboard](verifier-dashboard.jpg) | ![Reviewed History](reviewed-history.jpg) |
 
 ### Admin Portal
 
 | Admin Dashboard | User Management |
 |---|---|
-| ![Admin dashboard](docs/screenshots/admin-dashboard.jpg) | ![User management](docs/screenshots/user-management.jpg) |
+| ![Admin Dashboard](admin-dashboard.jpg) | ![User Management](user-management.jpg) |
+
 
 ## Donation Workflow
 
